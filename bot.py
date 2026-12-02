@@ -1,6 +1,8 @@
 import os
 import asyncio
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import BusinessConnection, Message
 from google import genai
@@ -35,6 +37,25 @@ SYSTEM_PROMPT = """
 """
 
 chat_history: dict[int, list[str]] = {}
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_health_server():
+    port = int(os.getenv("PORT", "10000"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), HealthHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    print(f"[INFO] HTTP health server запущен на порту {port}")
 
 
 def pick_available_models() -> list[str]:
@@ -144,6 +165,7 @@ async def handle_business_message(message: Message):
 
 
 async def main():
+    start_health_server()
     await dp.start_polling(bot)
 
 
