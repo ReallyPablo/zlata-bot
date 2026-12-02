@@ -59,7 +59,12 @@ def start_health_server():
 
 
 def pick_available_models() -> list[str]:
-    preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+    preferred = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+    ]
     found_text_flash: list[str] = []
     found_text_any: list[str] = []
 
@@ -101,11 +106,48 @@ def pick_available_models() -> list[str]:
         if cand not in ordered:
             ordered.append(cand)
 
-    return ordered or ["gemini-2.5-flash"]
+    return ordered or ["gemini-3.5-flash-lite"]
 
 
 MODELS_TO_TRY = pick_available_models()
-print("[INFO] Модели для генерации (по приоритету):", MODELS_TO_TRY[:6])
+print("[INFO] Модели для генерации (по приоритету):", MODELS_TO_TRY[:8])
+
+
+def generate_reply(chat_id: int, incoming_text: str) -> str:
+    history = chat_history.setdefault(chat_id, [])
+    history.append(f"Злата: {incoming_text}")
+    history = history[-16:]
+    chat_history[chat_id] = history
+
+    prompt = (
+        f"{SYSTEM_PROMPT}\n\n"
+        f"Контекст последних сообщений:\n" + "\n".join(history) + "\n\n"
+        f"Напиши следующий ответ от имени парня Злате:"
+    )
+
+    last_err = None
+    for model_name in MODELS_TO_TRY[:8]:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                reply = (response.text or "").strip()
+                if reply:
+                    history.append(f"Я: {reply}")
+                    return reply
+            except Exception as e:
+                last_err = e
+                err_str = str(e)
+                if "404" in err_str or "NOT_FOUND" in err_str:
+                    break
+                if ("503" in err_str or "429" in err_str or "UNAVAILABLE" in err_str) and attempt == 0:
+                    time.sleep(2)
+                    continue
+                break
+
+    raise RuntimeError(f"Не удалось получить ответ от Gemini. Последняя ошибка: {last_err}")
 
 
 def generate_reply(chat_id: int, incoming_text: str) -> str:
