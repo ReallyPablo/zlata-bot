@@ -59,34 +59,53 @@ def start_health_server():
 
 
 def pick_available_models() -> list[str]:
-    preferred = ["gemini-3.8-flash"]
-    found_flash: list[str] = []
-    found_any: list[str] = []
+    preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+    found_text_flash: list[str] = []
+    found_text_any: list[str] = []
+
+    blocked_parts = (
+        "image",
+        "imagen",
+        "veo",
+        "audio",
+        "tts",
+        "embedding",
+        "live",
+        "aqa",
+    )
 
     try:
         for m in client.models.list():
             name = (getattr(m, "name", "") or "").replace("models/", "")
-            methods = getattr(m, "supported_actions", None) or getattr(m, "supported_generation_methods", None) or []
+            methods = (
+                getattr(m, "supported_actions", None)
+                or getattr(m, "supported_generation_methods", None)
+                or []
+            )
             if not name:
                 continue
             if methods and "generateContent" not in methods:
                 continue
-            found_any.append(name)
-            if "flash" in name.lower() and name not in preferred:
-                found_flash.append(name)
+            low = name.lower()
+            if any(part in low for part in blocked_parts):
+                continue
+
+            found_text_any.append(name)
+            if "flash" in low and name not in preferred:
+                found_text_flash.append(name)
     except Exception as e:
         print(f"[WARN] Не удалось получить список моделей: {e}")
 
     ordered: list[str] = []
-    for cand in preferred + found_flash + found_any:
+    for cand in preferred + found_text_flash + found_text_any:
         if cand not in ordered:
             ordered.append(cand)
 
-    return ordered or ["gemini-3.8-flash"]
+    return ordered or ["gemini-2.5-flash"]
 
 
 MODELS_TO_TRY = pick_available_models()
-print("[INFO] Модели для генерации (по приоритету):", MODELS_TO_TRY[:5])
+print("[INFO] Модели для генерации (по приоритету):", MODELS_TO_TRY[:6])
 
 
 def generate_reply(chat_id: int, incoming_text: str) -> str:
