@@ -7,7 +7,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.types import BusinessConnection, Message
 from google import genai
 
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9159154267:AAGBsWIyWnojGY_ZeL39X6rmbuuahyye_1Y")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "9159154267:AAHgyOn1hVYfJ7AbS1n6XWPuDo5v6SCEHaU")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AQ.Ab8RN6IDh1bqfqNefd86ArsguvvB3b9YZBf1tZhJr89hHrlblg")
 ZLATA_CHAT_ID = int(os.getenv("ZLATA_CHAT_ID", "6200931797"))
 OWNER_CHAT_ID = int(os.getenv("OWNER_CHAT_ID", "2117318550"))
